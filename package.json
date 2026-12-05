@@ -1,0 +1,20 @@
+{
+  "name": "cosmic-odyssey",
+  "version": "1.0.0",
+  "private": true,
+  "description": "An immersive interstellar exploration experience built with Vue 3, Three.js and GSAP.",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0"
+  },
+  "dependencies": {
+    "gsap": "^3.12.5",
+    "three": "0.164.1",
+    "vue": "3.4.38",
+    "vue-router": "4.4.3"
+  },
+  "devDependencies": {
+    "vite": "^5.4.10"
+  }
+}

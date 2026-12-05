@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.DS_Store
+Thumbs.db
+.validation*/
+validate-*.cjs
+dev-server*.log

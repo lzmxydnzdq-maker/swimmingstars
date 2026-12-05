@@ -1,0 +1,543 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Cosmic Odyssey 星际漫游：一场关于太阳系、深空目的地与宇宙档案的沉浸式探索。"
+    />
+    <meta name="theme-color" content="#05070d" />
+    <title>Cosmic Odyssey · 星际漫游</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22><rect width=%2264%22 height=%2264%22 rx=%2216%22 fill=%22%2305070d%22/><circle cx=%2232%22 cy=%2232%22 r=%2210%22 fill=%22%23e8b86d%22/><ellipse cx=%2232%22 cy=%2232%22 rx=%2227%22 ry=%2210%22 fill=%22none%22 stroke=%22%2386d8ff%22 stroke-width=%222%22 transform=%22rotate(-18 32 32)%22/></svg>"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+    <script type="module" src="./app.js"></script>
+  </head>
+  <body>
+    <noscript>
+
+      <div class="no-script">请启用 JavaScript，以进入 Cosmic Odyssey 沉浸式星际漫游。</div>
+    </noscript>
+
+    <div id="app" v-cloak>
+      <canvas id="cosmos-canvas" aria-hidden="true"></canvas>
+      <div class="space-wash" aria-hidden="true"></div>
+      <div class="grain" aria-hidden="true"></div>
+      <div class="cursor-dot" aria-hidden="true"></div>
+      <div class="cursor-ring" aria-hidden="true"></div>
+
+      <transition name="loader">
+        <div v-if="isLoading" class="boot-screen" aria-live="polite">
+          <div class="boot-orbit" aria-hidden="true">
+            <span></span>
+            <i></i>
+          </div>
+          <p>COSMIC ODYSSEY</p>
+          <div class="boot-progress">
+            <span :style="{ width: bootProgress + '%' }"></span>
+          </div>
+          <small>{{ bootMessage }}</small>
+        </div>
+      </transition>
+
+      <header class="site-header">
+        <router-link class="brand" to="/" aria-label="返回 Cosmic Odyssey 首页">
+          <span class="brand-mark" aria-hidden="true">
+            <b></b>
+            <i></i>
+          </span>
+          <span class="brand-word">
+            <strong>COSMIC</strong>
+            <em>ODYSSEY</em>
+          </span>
+        </router-link>
+
+        <nav class="desktop-nav" aria-label="主导航">
+          <router-link v-for="item in navItems" :key="item.path" :to="item.path">
+            <span>{{ item.index }}</span>
+            {{ item.label }}
+          </router-link>
+        </nav>
+
+        <div class="header-tools">
+          <button
+            class="sound-toggle"
+            type="button"
+            :aria-pressed="soundOn"
+            aria-label="切换环境音"
+            @click="toggleSound"
+          >
+            <span class="sound-bars" :class="{ active: soundOn }" aria-hidden="true">
+              <i></i><i></i><i></i><i></i>
+            </span>
+            <span class="sound-label">{{ soundOn ? '声音开启' : '开启声音' }}</span>
+          </button>
+          <router-link class="launch-link" to="/journey">
+            <span>启程</span>
+            <svg viewBox="0 0 20 20" aria-hidden="true">
+              <path d="M4 10h11M11 5l5 5-5 5" />
+            </svg>
+          </router-link>
+          <button
+            class="menu-toggle"
+            type="button"
+            :aria-expanded="mobileNavOpen"
+            aria-label="打开菜单"
+            @click="mobileNavOpen = !mobileNavOpen"
+          >
+            <span></span><span></span>
+          </button>
+        </div>
+      </header>
+
+      <transition name="mobile-nav">
+        <nav v-if="mobileNavOpen" class="mobile-nav" aria-label="移动端导航">
+          <router-link
+            v-for="item in navItems"
+            :key="item.path"
+            :to="item.path"
+            @click="mobileNavOpen = false"
+          >
+            <span>{{ item.index }}</span>
+            {{ item.label }}
+          </router-link>
+          <p>AD ASTRA · 向星辰而行</p>
+        </nav>
+      </transition>
+
+      <main>
+        <router-view v-slot="{ Component }">
+          <transition name="page" mode="out-in">
+            <component :is="Component" :key="$route.path" />
+          </transition>
+        </router-view>
+      </main>
+
+      <transition name="modal">
+        <div v-if="archiveFocus" class="archive-modal" role="dialog" aria-modal="true" @click.self="closeArchive">
+          <article class="archive-modal-panel">
+            <button class="modal-close" type="button" aria-label="关闭档案" @click="closeArchive">×</button>
+            <div
+              class="archive-modal-visual"
+              :style="{ '--c1': archiveFocus.colors[0], '--c2': archiveFocus.colors[1] }"
+            >
+              <span>{{ archiveFocus.code }}</span>
+              <div class="modal-nebula"><i></i><b></b></div>
+              <em>{{ archiveFocus.type }}</em>
+            </div>
+            <div class="archive-modal-copy">
+              <p>{{ archiveFocus.distance }} · {{ archiveFocus.constellation }}</p>
+              <h2>{{ archiveFocus.name }}</h2>
+              <span class="modal-en">{{ archiveFocus.en }}</span>
+              <p class="modal-summary">{{ archiveFocus.summary }}</p>
+              <ul>
+                <li v-for="fact in archiveFocus.facts" :key="fact">{{ fact }}</li>
+              </ul>
+              <router-link to="/explore" @click="closeArchive">
+                在探索中心追踪该目标
+                <span>↗</span>
+              </router-link>
+            </div>
+          </article>
+        </div>
+      </transition>
+
+      <aside class="route-dock" aria-label="页面进度">
+        <span>{{ routeIndex }}</span>
+        <i></i>
+        <span>05</span>
+      </aside>
+
+      <transition name="toast">
+        <div v-if="toast" class="toast" role="status">{{ toast }}</div>
+      </transition>
+    </div>
+
+    <script type="text/x-template" id="home-template">
+      <section class="page home-page">
+        <div class="page-rail" aria-hidden="true">
+          <span>INTERSTELLAR EXPLORATION</span>
+          <i></i>
+          <span>EST. 2087</span>
+        </div>
+
+        <div class="home-copy">
+          <p class="eyebrow reveal-up"><span></span>THE EDGE OF THE UNKNOWN</p>
+          <h1 class="home-title">
+            <span>向无垠</span>
+            <span class="serif-italic">出发<span class="title-dot">.</span></span>
+          </h1>
+          <p class="home-intro reveal-up">
+            我们不只是仰望星空。穿越太阳风的边界，聆听百光年外的回声，
+            在未知中寻找新的坐标。
+          </p>
+
+          <div class="home-actions reveal-up">
+            <router-link class="primary-button magnetic" to="/solar-system">
+              <span>开始探索</span>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M5 12h13M13 7l5 5-5 5" />
+              </svg>
+            </router-link>
+            <router-link class="text-link" to="/archive">
+              <span class="play-icon" aria-hidden="true">↗</span>
+              浏览宇宙档案
+            </router-link>
+          </div>
+
+          <div class="home-metrics reveal-up">
+            <div>
+              <strong><span data-count="128">128</span><sup>+</sup></strong>
+              <span>已探索星体</span>
+            </div>
+            <div>
+              <strong><span>4.26</span><sup>ly</sup></strong>
+              <span>最近恒星距离</span>
+            </div>
+            <div>
+              <strong><span>99.8</span><sup>%</sup></strong>
+              <span>深空信号完整度</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="planet-caption" aria-hidden="true">
+          <span>KEPLER — 442b</span>
+          <span>SUPER-EARTH / 1,206 LY</span>
+          <i></i>
+        </div>
+
+        <div class="feature-signal">
+          <div class="signal-head">
+            <span><i></i>LIVE SIGNAL</span>
+            <small>47:23:09</small>
+          </div>
+          <div class="signal-wave" aria-hidden="true">
+            <svg viewBox="0 0 240 48" preserveAspectRatio="none">
+              <path d="M0 24h30l6-9 8 19 8-32 9 42 8-25 7 11 9-17 8 25 7-15 8 7 8-4 9 9 8-14 7 15 8-6 10 2 10-19 7 31 9-18 8 7 8-5 8 2 8-1 9 1h16" />
+            </svg>
+          </div>
+          <div class="signal-info">
+            <span>深空回波 / KOI-3284.01</span>
+            <strong>可能是生命存在的宜居带信号</strong>
+          </div>
+          <router-link to="/explore" aria-label="查看深空信号">查看信号 <span>↗</span></router-link>
+        </div>
+
+        <div class="scroll-cue" aria-hidden="true">
+          <span>EXPLORE THE COSMOS</span>
+          <i><b></b></i>
+        </div>
+      </section>
+    </script>
+
+    <script type="text/x-template" id="solar-template">
+      <section class="page interior-page solar-page">
+        <div class="page-heading">
+          <div>
+            <p class="eyebrow"><span></span>LOCAL STAR SYSTEM</p>
+            <h1>太阳系<span class="serif-italic">坐标</span></h1>
+          </div>
+          <p class="heading-note">
+            我们的母星系，一颗普通恒星与八个世界的共同旅程。
+            选择任意行星，读取它的轨道、环境与探测记录。
+          </p>
+        </div>
+
+        <div class="solar-layout">
+          <div class="solar-map" aria-label="可交互太阳系轨道图">
+            <div class="map-grid" aria-hidden="true"></div>
+            <div class="map-label label-a">INNER SYSTEM</div>
+            <div class="map-label label-b">HELIOPAUSE / 121 AU</div>
+            <div class="map-axis x" aria-hidden="true"></div>
+            <div class="map-axis y" aria-hidden="true"></div>
+            <div class="sun-core" aria-hidden="true">
+              <span></span><i></i><b></b>
+            </div>
+            <button
+              v-for="planet in planets"
+              :key="planet.id"
+              type="button"
+              class="solar-planet"
+              :class="[{ selected: selectedPlanet.id === planet.id }, 'planet-' + planet.id]"
+              :style="{
+                '--orbit': planet.orbit + '%',
+                '--angle': planet.angle + 'deg',
+                '--counter-angle': -planet.angle + 'deg'
+              }"
+              :aria-label="'查看' + planet.name"
+              @click="selectPlanet(planet)"
+            >
+              <span class="orbit-path" aria-hidden="true"></span>
+              <span class="planet-point" :style="{ '--planet-color': planet.color }">
+                <i v-if="planet.ring" class="planet-ring"></i>
+              </span>
+              <em>{{ planet.name }}</em>
+            </button>
+            <span class="map-scale">SCALE NOT TO DISTANCE</span>
+          </div>
+
+          <aside class="planet-panel" :key="selectedPlanet.id">
+            <div class="panel-topline">
+              <span>OBJECT / {{ selectedPlanet.code }}</span>
+              <span>LIVE DATA</span>
+            </div>
+            <div class="planet-emblem" :style="{ '--planet-color': selectedPlanet.color }">
+              <span></span><i></i>
+            </div>
+            <p class="planet-type">{{ selectedPlanet.type }}</p>
+            <h2>{{ selectedPlanet.name }}</h2>
+            <p class="planet-en">{{ selectedPlanet.en }}</p>
+            <p class="planet-description">{{ selectedPlanet.description }}</p>
+            <dl class="planet-data">
+              <div><dt>平均距离</dt><dd>{{ selectedPlanet.distance }}</dd></div>
+              <div><dt>公转周期</dt><dd>{{ selectedPlanet.year }}</dd></div>
+              <div><dt>平均温度</dt><dd>{{ selectedPlanet.temp }}</dd></div>
+              <div><dt>已发现卫星</dt><dd>{{ selectedPlanet.moons }}</dd></div>
+            </dl>
+            <div class="planet-status">
+              <span><i></i>探测数据同步中</span>
+              <button type="button" @click="addMission(selectedPlanet.name)">加入探索任务 +</button>
+            </div>
+          </aside>
+        </div>
+      </section>
+    </script>
+
+    <script type="text/x-template" id="journey-template">
+      <section class="page interior-page journey-page">
+        <div class="page-heading journey-heading">
+          <div>
+            <p class="eyebrow"><span></span>DEEP SPACE TRANSIT</p>
+            <h1>星际<span class="serif-italic">旅行</span></h1>
+          </div>
+          <p class="heading-note">
+            选择你的目的地。 Odyssey 航线以曲率推进穿越星际介质，
+            将遥远的世界变成下一段旅程。
+          </p>
+        </div>
+
+        <div class="journey-grid">
+          <div class="destination-list">
+            <button
+              v-for="(place, index) in destinations"
+              :key="place.id"
+              type="button"
+              class="destination-card"
+              :class="{ active: selectedDestination.id === place.id }"
+              @click="selectDestination(place)"
+            >
+              <span class="dest-index">0{{ index + 1 }}</span>
+              <span class="dest-orb" :style="{ '--c1': place.colors[0], '--c2': place.colors[1] }">
+                <i></i>
+              </span>
+              <span class="dest-copy">
+                <small>{{ place.system }}</small>
+                <strong>{{ place.name }}</strong>
+                <em>{{ place.type }}</em>
+              </span>
+              <span class="dest-distance">
+                <b>{{ place.distance }}</b>
+                <small>光年</small>
+              </span>
+              <span class="dest-arrow">↗</span>
+            </button>
+          </div>
+
+          <div class="flight-console">
+            <div class="console-head">
+              <span>ODYSSEY / NAVIGATION</span>
+              <span><i></i>SYSTEM READY</span>
+            </div>
+            <div class="flight-target">
+              <span class="crosshair" aria-hidden="true"></span>
+              <div class="target-orb" :style="{ '--c1': selectedDestination.colors[0], '--c2': selectedDestination.colors[1] }">
+                <i></i><b></b>
+              </div>
+              <p>TARGET LOCKED</p>
+              <h2>{{ selectedDestination.name }}</h2>
+              <span>{{ selectedDestination.system }} · {{ selectedDestination.type }}</span>
+            </div>
+            <div class="flight-readings">
+              <div>
+                <span>预计航程</span>
+                <strong>{{ selectedDestination.time }}</strong>
+              </div>
+              <div>
+                <span>曲率等级</span>
+                <strong>{{ selectedDestination.warp }}</strong>
+              </div>
+              <div>
+                <span>适居指数</span>
+                <strong>{{ selectedDestination.habitability }}</strong>
+              </div>
+            </div>
+            <div class="flight-progress">
+              <span>航程模拟</span>
+              <div><i :style="{ width: flightProgress + '%' }"></i></div>
+              <b>{{ flightProgress }}%</b>
+            </div>
+            <button class="warp-button" type="button" :disabled="isLaunching" @click="launchFlight">
+              <span>{{ isLaunching ? '正在跃迁…' : '启动曲率引擎' }}</span>
+              <i aria-hidden="true"></i>
+            </button>
+            <p class="console-note">
+              <span>!</span> 本次旅程为交互式航线模拟，不会离开当前轨道。
+            </p>
+          </div>
+        </div>
+      </section>
+    </script>
+
+    <script type="text/x-template" id="archive-template">
+      <section class="page interior-page archive-page">
+        <div class="page-heading archive-heading">
+          <div>
+            <p class="eyebrow"><span></span>COSMIC ARCHIVE</p>
+            <h1>宇宙<span class="serif-italic">档案</span></h1>
+          </div>
+          <div class="archive-search">
+            <label for="archive-query">检索星体、星云或编号</label>
+            <div>
+              <input id="archive-query" v-model="archiveQuery" type="search" placeholder="例如：猎户座" />
+              <span>⌕</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="archive-toolbar">
+          <div class="filter-row" role="group" aria-label="档案筛选">
+            <button
+              v-for="filter in archiveFilters"
+              :key="filter"
+              type="button"
+              :class="{ active: activeArchiveFilter === filter }"
+              @click="activeArchiveFilter = filter"
+            >
+              {{ filter }}
+            </button>
+          </div>
+          <span>{{ filteredArchive.length.toString().padStart(2, '0') }} RECORDS</span>
+        </div>
+
+        <div class="archive-grid">
+          <article
+            v-for="(item, index) in filteredArchive"
+            :key="item.id"
+            class="archive-card"
+            :class="'card-' + (index % 4)"
+            role="button"
+            tabindex="0"
+            :aria-label="'打开' + item.name + '档案'"
+            @click="openArchive(item)"
+            @keydown.enter="openArchive(item)"
+            @keydown.space.prevent="openArchive(item)"
+          >
+            <div class="archive-visual" :style="{ '--c1': item.colors[0], '--c2': item.colors[1] }">
+              <div class="visual-grid" aria-hidden="true"></div>
+              <div class="nebula-core" aria-hidden="true"><span></span><i></i></div>
+              <span class="archive-id">{{ item.code }}</span>
+              <span class="archive-type">{{ item.type }}</span>
+              <span class="archive-open">OPEN ↗</span>
+            </div>
+            <div class="archive-card-copy">
+              <p>{{ item.distance }} · {{ item.constellation }}</p>
+              <h2>{{ item.name }}</h2>
+              <span>{{ item.summary }}</span>
+            </div>
+          </article>
+          <div v-if="!filteredArchive.length" class="empty-result">
+            <span>04</span>
+            <h2>未找到对应档案</h2>
+            <p>尝试更换关键词或选择“全部”。</p>
+          </div>
+        </div>
+      </section>
+    </script>
+
+    <script type="text/x-template" id="explore-template">
+      <section class="page interior-page explore-page">
+        <div class="page-heading">
+          <div>
+            <p class="eyebrow"><span></span>EXPLORATION CENTER</p>
+            <h1>探索<span class="serif-italic">中心</span></h1>
+          </div>
+          <p class="heading-note">
+            远方的数据抵达这里。监测深空信号、规划观测窗口，
+            让每一次发现都成为下一次出发的理由。
+          </p>
+        </div>
+
+        <div class="explore-dashboard">
+          <article class="mission-card">
+            <div class="mission-head">
+              <span>ACTIVE MISSION / ODY-047</span>
+              <span><i></i>运行中</span>
+            </div>
+            <div class="mission-visual" aria-hidden="true">
+              <div class="mission-orbit o1"></div>
+              <div class="mission-orbit o2"></div>
+              <div class="mission-body"></div>
+              <span class="pulse p1"></span><span class="pulse p2"></span>
+            </div>
+            <div class="mission-copy">
+              <p>TRAPPIST-1 SYSTEM</p>
+              <h2>寻找第二颗淡蓝点</h2>
+              <span>目标：在 TRAPPIST-1e 大气层中识别水汽与氧气光谱信号。</span>
+              <div class="mission-progress">
+                <span>任务进度</span><i><b style="width: 68%"></b></i><strong>68%</strong>
+              </div>
+            </div>
+          </article>
+
+          <article class="telemetry-card">
+            <div class="card-kicker">
+              <span>LIVE TELEMETRY</span><span>04 SIGNALS</span>
+            </div>
+            <div class="scope">
+              <span class="scope-grid"></span>
+              <svg viewBox="0 0 400 150" preserveAspectRatio="none" aria-hidden="true">
+                <path class="scope-glow" d="M0 95 C42 95 46 31 76 83 S126 121 160 64 212 113 244 72 278 31 302 94 350 91 400 41" />
+                <path d="M0 95 C42 95 46 31 76 83 S126 121 160 64 212 113 244 72 278 31 302 94 350 91 400 41" />
+              </svg>
+              <span class="scope-value">47.2<small>Hz</small></span>
+              <span class="scope-label">SIGNAL STABILITY / 99.8%</span>
+            </div>
+            <div class="telemetry-foot">
+              <span><i></i>Deep Space Array 07</span>
+              <router-link to="/archive">查看全部信号 ↗</router-link>
+            </div>
+          </article>
+
+          <article class="observation-card">
+            <div class="card-kicker"><span>观测窗口</span><span>UTC + 08:00</span></div>
+            <div v-for="event in observations" :key="event.time" class="observation-row">
+              <span>{{ event.time }}</span>
+              <i :style="{ '--event-color': event.color }"></i>
+              <div><strong>{{ event.title }}</strong><small>{{ event.meta }}</small></div>
+              <b>{{ event.tag }}</b>
+            </div>
+            <button class="outline-button" type="button" @click="notify('观测计划已加入个人日历')">
+              管理观测计划 <span>↗</span>
+            </button>
+          </article>
+
+          <article class="weekly-card">
+            <div class="card-kicker"><span>本周宇宙</span><span>WEEK 49</span></div>
+            <div class="weekly-number"><strong>21</strong><span>个<br />新发现</span></div>
+            <div class="weekly-chart" aria-label="本周每日发现数量">
+              <i v-for="(value, index) in weeklyValues" :key="index" :style="{ height: value + '%' }">
+                <span>{{ ['一', '二', '三', '四', '五', '六', '日'][index] }}</span>
+              </i>
+            </div>
+            <p>相比上周增加 <strong>16.7%</strong>，其中 3 个信号来自新开观测阵列。</p>
+          </article>
+        </div>
+      </section>
+    </script>
+
+  </body>
+</html>
