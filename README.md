@@ -34,3 +34,10 @@ pnpm run preview
 - 开启声音：通过 Web Audio 合成低频环境声，无需额外音频文件。
 
 探索数据保存在浏览器本地存储中。
+
+## 目录说明
+
+- `src/`：Vue、Three.js 与页面模板源码。
+- `public/assets/textures/`：开发阶段使用的行星纹理。
+- 根目录 `index.html` 与 `assets/`：可直接由 GitHub Pages 发布的预构建版本。
+- `.github/workflows/deploy.yml`：使用 GitHub Actions 时的自动构建与部署配置。

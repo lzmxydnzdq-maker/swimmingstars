@@ -2,6 +2,8 @@ import { defineConfig } from "vite";
 
 export default defineConfig({
   base: "./",
+  root: "src",
+  publicDir: "../public",
   resolve: {
     alias: [
       {
@@ -11,6 +13,8 @@ export default defineConfig({
     ],
   },
   build: {
+    outDir: "../dist",
+    emptyOutDir: true,
     chunkSizeWarningLimit: 700,
   },
 });

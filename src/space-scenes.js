@@ -5,7 +5,11 @@ import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 
-const ASSET_ROOT = new URL("assets/textures/", document.baseURI).href;
+const ASSET_ROOT = import.meta.env?.PROD
+  ? new URL("assets/textures/", document.baseURI).href
+  : location.hostname.endsWith("github.io")
+    ? new URL("public/assets/textures/", document.baseURI).href
+    : new URL("assets/textures/", document.baseURI).href;
 const textureLoader = new THREE.TextureLoader();
 const textureCache = new Map();
 
