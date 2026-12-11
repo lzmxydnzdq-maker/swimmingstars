@@ -991,7 +991,6 @@ import { gsap } from "gsap";
           isLoading: true,
           bootProgress: 8,
           bootMessage: "正在校准星图",
-          soundOn: false,
           mobileNavOpen: false,
           toast: "",
           planets,
@@ -1164,7 +1163,6 @@ import { gsap } from "gsap";
         this.destroyJourneyScene();
         this.destroyArchiveScene();
         this.destroyExploreScene();
-        if (this._audioContext) this._audioContext.close();
         if (this._onKeydown) window.removeEventListener("keydown", this._onKeydown);
         if (this._onScroll) window.removeEventListener("scroll", this._onScroll);
         this.removeCursor();
@@ -1573,55 +1571,6 @@ import { gsap } from "gsap";
         closeArchive() {
           this.archiveFocus = null;
           document.body.style.overflow = "";
-        },
-        toggleSound() {
-          const AudioContext = window.AudioContext || window.webkitAudioContext;
-          if (!AudioContext) {
-            this.notify("当前浏览器不支持环境音");
-            return;
-          }
-          if (this.soundOn) {
-            if (this._audioGain && this._audioContext) {
-              this._audioGain.gain.exponentialRampToValueAtTime(
-                0.0001,
-                this._audioContext.currentTime + 0.55
-              );
-            }
-            this.soundOn = false;
-            this.notify("环境音已关闭");
-            return;
-          }
-          if (!this._audioContext) {
-            this._audioContext = new AudioContext();
-            const master = this._audioContext.createGain();
-            master.gain.value = 0.0001;
-            master.connect(this._audioContext.destination);
-            this._audioGain = master;
-
-            const filter = this._audioContext.createBiquadFilter();
-            filter.type = "lowpass";
-            filter.frequency.value = 440;
-            filter.Q.value = 0.7;
-            filter.connect(master);
-
-            [55, 82.41, 110.12].forEach((frequency, index) => {
-              const oscillator = this._audioContext.createOscillator();
-              const gain = this._audioContext.createGain();
-              oscillator.type = index === 1 ? "sine" : "triangle";
-              oscillator.frequency.value = frequency;
-              gain.gain.value = index === 0 ? 0.12 : 0.045;
-              oscillator.connect(gain);
-              gain.connect(filter);
-              oscillator.start();
-            });
-          }
-          this._audioContext.resume();
-          this._audioGain.gain.exponentialRampToValueAtTime(
-            0.038,
-            this._audioContext.currentTime + 1.2
-          );
-          this.soundOn = true;
-          this.notify("环境音已开启");
         },
       },
     });
